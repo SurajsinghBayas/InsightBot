@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+langchain
+langchain-openai
+sqlalchemy
+psycopg2-binary
+python-dotenv
+pydantic
+pydantic-settings
+python-multipart
+pytest
+pytest-asyncio
+pytest-mock
+httpx
+cachetools

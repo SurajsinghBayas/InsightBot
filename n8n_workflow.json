@@ -1,0 +1,116 @@
+{
+  "name": "Slack AI Data Bot via n8n",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "slack-ask-data",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "e7b0e148-d3c5-4309-9f79-4a4be5a2d6f5",
+      "name": "Slack Slash Command Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        220,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4o-mini",
+        "messages": {
+          "messageValues": [
+            {
+              "role": "system",
+              "content": "You are a SQL generator for a PostgreSQL database. \n\nTable: public.sales_daily\nColumns:\n- date (date) NOT NULL\n- region (text) NOT NULL\n- category (text) NOT NULL\n- revenue (numeric) NOT NULL\n- orders (integer) NOT NULL\n- created_at (timestamptz)\n\nReturn ONLY a valid PostgreSQL SELECT query. Do not wrap it in markdown block quotes (no ```sql). Just return the plain SQL text."
+            },
+            {
+              "role": "user",
+              "content": "={{ $json.body.text }}"
+            }
+          ]
+        }
+      },
+      "id": "d04a6b22-83b1-4c74-8aa7-7c7324bc99cb",
+      "name": "OpenAI Text-to-SQL",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [
+        460,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "={{ $json.message.content }}"
+      },
+      "id": "b78b548d-6928-4033-b6d0-b30c45d315df",
+      "name": "Postgres Execute SQL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.3,
+      "position": [
+        700,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "channel": "={{ $('Slack Slash Command Webhook').item.json.body.channel_id }}",
+        "text": "=📊 Results for: *{{ $('Slack Slash Command Webhook').item.json.body.text }}*\n\n{{ JSON.stringify($json) }}",
+        "otherOptions": {}
+      },
+      "id": "5bdca2a2-3f82-4217-bbb4-7964b6e51241",
+      "name": "Slack Reply to User",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.1,
+      "position": [
+        940,
+        340
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Slash Command Webhook": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Text-to-SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Text-to-SQL": {
+      "main": [
+        [
+          {
+            "node": "Postgres Execute SQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Execute SQL": {
+      "main": [
+        [
+          {
+            "node": "Slack Reply to User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "fbed5363-d3c5-4309-9f79-4a4be5a2d6f5"
+}
